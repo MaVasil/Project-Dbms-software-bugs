@@ -1,0 +1,347 @@
+/*==============================================================
+    COLLABORATIVE BUG TRACKING SYSTEM - TEAM 22
+    COMPLETE ORACLE SQL SCRIPT
+    Includes:
+    1. Schema Creation
+    2. Sample Data Insertion
+    3. GROUP BY / ORDER BY / HAVING / Aggregate Functions
+    4. Implicit Cursor Demonstration
+    5. Explicit Cursor Demonstration
+    6. Trigger Demonstration
+    7. Cursor + Trigger Verification
+==============================================================*/
+
+
+/*==============================================================
+  1. TABLE CREATION
+==============================================================*/
+
+CREATE TABLE Developer_team22 (
+    dev_id NUMBER PRIMARY KEY,
+    name VARCHAR2(100) NOT NULL,
+    email VARCHAR2(100) UNIQUE NOT NULL,
+    specialty VARCHAR2(50),
+    joined_at DATE DEFAULT SYSDATE
+);
+
+CREATE TABLE Status_Master_team22 (
+    status_id NUMBER PRIMARY KEY,
+    status_name VARCHAR2(30) UNIQUE NOT NULL
+);
+
+CREATE TABLE Priority_Master_team22 (
+    priority_id NUMBER PRIMARY KEY,
+    priority_name VARCHAR2(30) UNIQUE NOT NULL
+);
+
+CREATE TABLE Issue_team22 (
+    issue_id NUMBER PRIMARY KEY,
+    title VARCHAR2(200) NOT NULL,
+    description VARCHAR2(500),
+    category VARCHAR2(50),
+    created_at DATE DEFAULT SYSDATE,
+    status_id NUMBER,
+    priority_id NUMBER,
+    FOREIGN KEY (status_id) REFERENCES Status_Master_team22(status_id),
+    FOREIGN KEY (priority_id) REFERENCES Priority_Master_team22(priority_id)
+);
+
+CREATE TABLE Assignment_team22 (
+    assignment_id NUMBER PRIMARY KEY,
+    issue_id NUMBER,
+    dev_id NUMBER,
+    role_in_bug VARCHAR2(30),
+    assigned_at DATE DEFAULT SYSDATE,
+    FOREIGN KEY (issue_id) REFERENCES Issue_team22(issue_id),
+    FOREIGN KEY (dev_id) REFERENCES Developer_team22(dev_id)
+);
+
+CREATE TABLE Progress_Notes_team22 (
+    note_id NUMBER PRIMARY KEY,
+    issue_id NUMBER,
+    dev_id NUMBER,
+    message VARCHAR2(500),
+    note_time DATE DEFAULT SYSDATE,
+    FOREIGN KEY (issue_id) REFERENCES Issue_team22(issue_id),
+    FOREIGN KEY (dev_id) REFERENCES Developer_team22(dev_id)
+);
+
+CREATE TABLE Status_History_team22 (
+    history_id NUMBER PRIMARY KEY,
+    issue_id NUMBER,
+    old_status NUMBER,
+    new_status NUMBER,
+    changed_by NUMBER,
+    changed_at DATE DEFAULT SYSDATE,
+    FOREIGN KEY (issue_id) REFERENCES Issue_team22(issue_id),
+    FOREIGN KEY (old_status) REFERENCES Status_Master_team22(status_id),
+    FOREIGN KEY (new_status) REFERENCES Status_Master_team22(status_id),
+    FOREIGN KEY (changed_by) REFERENCES Developer_team22(dev_id)
+);
+
+
+/*==============================================================
+  2. INSERT SAMPLE DATA
+==============================================================*/
+
+INSERT INTO Developer_team22 VALUES (1,'Abdul','abdul@gmail.com','Backend',SYSDATE-500);
+INSERT INTO Developer_team22 VALUES (2,'Rahul','rahul@gmail.com','Frontend',SYSDATE-400);
+INSERT INTO Developer_team22 VALUES (3,'Sneha','sneha@gmail.com','Database',SYSDATE-300);
+INSERT INTO Developer_team22 VALUES (4,'Kiran','kiran@gmail.com','Testing',SYSDATE-200);
+INSERT INTO Developer_team22 VALUES (5,'Ayesha','ayesha@gmail.com','Backend',SYSDATE-100);
+
+INSERT INTO Status_Master_team22 VALUES (1,'Open');
+INSERT INTO Status_Master_team22 VALUES (2,'In Progress');
+INSERT INTO Status_Master_team22 VALUES (3,'Testing');
+INSERT INTO Status_Master_team22 VALUES (4,'Resolved');
+INSERT INTO Status_Master_team22 VALUES (5,'Closed');
+
+INSERT INTO Priority_Master_team22 VALUES (1,'Low');
+INSERT INTO Priority_Master_team22 VALUES (2,'Medium');
+INSERT INTO Priority_Master_team22 VALUES (3,'High');
+INSERT INTO Priority_Master_team22 VALUES (4,'Critical');
+
+INSERT INTO Issue_team22 VALUES (101,'Login Bug','Fails for special chars','Authentication',SYSDATE-10,1,4);
+INSERT INTO Issue_team22 VALUES (102,'UI Crash','Dashboard crashes','Frontend',SYSDATE-9,2,3);
+INSERT INTO Issue_team22 VALUES (103,'DB Timeout','Slow query execution','Database',SYSDATE-8,3,4);
+INSERT INTO Issue_team22 VALUES (104,'Payment Error','Gateway mismatch','Backend',SYSDATE-7,1,2);
+INSERT INTO Issue_team22 VALUES (105,'Signup Validation','Email validation missing','Frontend',SYSDATE-6,4,1);
+
+INSERT INTO Assignment_team22 VALUES (1,101,1,'Lead',SYSDATE-9);
+INSERT INTO Assignment_team22 VALUES (2,101,2,'Reviewer',SYSDATE-9);
+INSERT INTO Assignment_team22 VALUES (3,102,2,'Lead',SYSDATE-8);
+INSERT INTO Assignment_team22 VALUES (4,103,3,'Lead',SYSDATE-7);
+INSERT INTO Assignment_team22 VALUES (5,104,5,'Lead',SYSDATE-6);
+INSERT INTO Assignment_team22 VALUES (6,105,4,'Tester',SYSDATE-5);
+
+INSERT INTO Progress_Notes_team22 VALUES (1,101,1,'Started debugging authentication module',SYSDATE-9);
+INSERT INTO Progress_Notes_team22 VALUES (2,101,2,'Reviewed regex validation',SYSDATE-8);
+INSERT INTO Progress_Notes_team22 VALUES (3,102,2,'Fixed CSS crash issue',SYSDATE-7);
+INSERT INTO Progress_Notes_team22 VALUES (4,103,3,'Optimized SQL Query',SYSDATE-6);
+
+INSERT INTO Status_History_team22 VALUES (1,101,1,2,1,SYSDATE-8);
+INSERT INTO Status_History_team22 VALUES (2,101,2,3,2,SYSDATE-7);
+INSERT INTO Status_History_team22 VALUES (3,103,1,2,3,SYSDATE-6);
+INSERT INTO Status_History_team22 VALUES (4,105,3,4,4,SYSDATE-5);
+
+COMMIT;
+/*==============================================================
+   DISPLAY / PRINT ALL TABLE DATA - TEAM 22
+   Run these queries to view complete contents of every table
+==============================================================*/
+
+-- View all Developers
+SELECT * 
+FROM Developer_team22
+ORDER BY dev_id;
+
+-- View all Status Master Records
+SELECT * 
+FROM Status_Master_team22
+ORDER BY status_id;
+
+-- View all Priority Master Records
+SELECT * 
+FROM Priority_Master_team22
+ORDER BY priority_id;
+
+-- View all Issues
+SELECT * 
+FROM Issue_team22
+ORDER BY issue_id;
+
+-- View all Assignments
+SELECT * 
+FROM Assignment_team22
+ORDER BY assignment_id;
+
+-- View all Progress Notes
+SELECT * 
+FROM Progress_Notes_team22
+ORDER BY note_id;
+
+-- View all Status History Records
+SELECT * 
+FROM Status_History_team22
+ORDER BY history_id;
+
+/*==============================================================
+  3. DEMONSTRATION OF GROUP BY / ORDER BY / HAVING / AGGREGATES
+==============================================================*/
+
+-- Q1: Count number of issues in each priority
+SELECT p.priority_name,
+       COUNT(*) AS total_issues
+FROM Issue_team22 i
+JOIN Priority_Master_team22 p
+ON i.priority_id = p.priority_id
+GROUP BY p.priority_name
+ORDER BY total_issues DESC;
+
+-- Q2: Show developers assigned to more than 1 issue
+SELECT d.name,
+       COUNT(a.issue_id) AS issues_assigned
+FROM Developer_team22 d
+JOIN Assignment_team22 a
+ON d.dev_id = a.dev_id
+GROUP BY d.name
+HAVING COUNT(a.issue_id) > 1
+ORDER BY issues_assigned DESC;
+
+-- Q3: Show total progress notes written by each developer
+SELECT d.name,
+       COUNT(p.note_id) AS notes_written
+FROM Developer_team22 d
+LEFT JOIN Progress_Notes_team22 p
+ON d.dev_id = p.dev_id
+GROUP BY d.name
+ORDER BY notes_written DESC;
+
+/*==============================================================
+  ENABLE OUTPUT WINDOW
+==============================================================*/
+SET SERVEROUTPUT ON;
+
+
+/*==============================================================
+  IMPLICIT CURSOR DEMONSTRATION
+==============================================================*/
+
+-- STEP 1: Show Issue Before Update
+SELECT issue_id, title, status_id
+FROM Issue_team22
+WHERE issue_id = 104;
+
+
+-- STEP 2: Run Implicit Cursor Block
+BEGIN
+    UPDATE Issue_team22
+    SET status_id = 4
+    WHERE issue_id = 104;
+
+    DBMS_OUTPUT.PUT_LINE('Rows Updated: ' || SQL%ROWCOUNT);
+END;
+/
+
+-- STEP 3: Verify Updated Result
+SELECT issue_id, title, status_id
+FROM Issue_team22
+WHERE issue_id = 104;
+
+
+
+/*==============================================================
+  EXPLICIT CURSOR DEMONSTRATION
+==============================================================*/
+
+-- STEP 4: Show Raw Developer Data
+SELECT dev_id, name, specialty
+FROM Developer_team22
+ORDER BY dev_id;
+
+
+-- STEP 5: Run Explicit Cursor Block
+DECLARE
+    CURSOR dev_cursor_team22 IS
+        SELECT name, specialty
+        FROM Developer_team22;
+
+    v_name Developer_team22.name%TYPE;
+    v_specialty Developer_team22.specialty%TYPE;
+BEGIN
+    OPEN dev_cursor_team22;
+
+    LOOP
+        FETCH dev_cursor_team22 INTO v_name, v_specialty;
+        EXIT WHEN dev_cursor_team22%NOTFOUND;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Developer: ' || v_name ||
+            ' | Specialty: ' || v_specialty
+        );
+    END LOOP;
+
+    CLOSE dev_cursor_team22;
+END;
+/
+/*==============================================================
+  6. TRIGGER DEMONSTRATION
+==============================================================*/
+
+-- Create sequence for automatic history_id generation
+CREATE SEQUENCE Status_History_team22_seq
+START WITH 100
+INCREMENT BY 1;
+
+-- Trigger to automatically log status changes
+CREATE OR REPLACE TRIGGER trg_issue_status_update_team22
+AFTER UPDATE OF status_id ON Issue_team22
+FOR EACH ROW
+BEGIN
+    INSERT INTO Status_History_team22 (
+        history_id,
+        issue_id,
+        old_status,
+        new_status,
+        changed_by,
+        changed_at
+    )
+    VALUES (
+        Status_History_team22_seq.NEXTVAL,
+        :NEW.issue_id,
+        :OLD.status_id,
+        :NEW.status_id,
+        1,
+        SYSDATE
+    );
+END;
+/
+
+/*==============================================================
+  7. TRIGGER EXECUTION DEMONSTRATION
+==============================================================*/
+
+-- Q6: Update issue to fire trigger
+UPDATE Issue_team22
+SET status_id = 4
+WHERE issue_id = 102;
+
+-- Verify trigger inserted record
+SELECT * FROM Status_History_team22
+ORDER BY history_id;
+
+
+/*==============================================================
+  8. CURSOR + TRIGGER COMBINED DEMONSTRATION
+==============================================================*/
+
+-- Q7: Display all status history records using cursor
+DECLARE
+    CURSOR history_cursor_team22 IS
+        SELECT history_id, issue_id, old_status, new_status
+        FROM Status_History_team22;
+
+    v_hid NUMBER;
+    v_issue NUMBER;
+    v_old NUMBER;
+    v_new NUMBER;
+BEGIN
+    OPEN history_cursor_team22;
+
+    LOOP
+        FETCH history_cursor_team22
+        INTO v_hid, v_issue, v_old, v_new;
+
+        EXIT WHEN history_cursor_team22%NOTFOUND;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'History ID: ' || v_hid ||
+            ', Issue: ' || v_issue ||
+            ', From Status: ' || v_old ||
+            ', To Status: ' || v_new
+        );
+    END LOOP;
+
+    CLOSE history_cursor_team22;
+END;
+/
